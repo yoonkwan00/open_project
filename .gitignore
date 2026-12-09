@@ -162,3 +162,20 @@ vite.config.ts.timestamp-*
 .idea/
 .DS_Store
 
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# 모델 가중치 (저장소에 커밋 금지)
+*.pt
+*.pth
+*.bin
+*.safetensors
+*.ckpt
+*.onnx
+models/
+checkpoints/
