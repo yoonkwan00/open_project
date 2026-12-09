@@ -4,6 +4,7 @@
 가장 가능성이 높은 후보 top_k개를 softmax 확률과 함께 돌려준다.
 
 - 모델: open_clip "ViT-B-32", pretrained="openai" (OpenAI 원본 가중치, MIT)
+- 활성함수: OpenAI 가중치에 맞춰 QuickGELU 강제 (force_quick_gelu=True)
 - device: CPU 고정
 - 모델/텍스트 임베딩은 처음 필요할 때 한 번만 계산해 전역 캐시에 둔다.
 
@@ -79,8 +80,10 @@ def _load_model() -> tuple[torch.nn.Module, Callable[[Image.Image], torch.Tensor
             if _model is None or _preprocess is None:
                 import open_clip  # 무거운 import는 실제로 필요할 때만
 
+                # OpenAI 원본 가중치는 QuickGELU로 학습됐으므로 강제로 맞춘다.
+                # (안 맞추면 경고만 뜨고 임베딩이 미묘하게 틀어져 정확도가 떨어진다)
                 model, _, preprocess = open_clip.create_model_and_transforms(
-                    MODEL_NAME, pretrained=PRETRAINED, device=DEVICE
+                    MODEL_NAME, pretrained=PRETRAINED, device=DEVICE, force_quick_gelu=True
                 )
                 model.eval()
                 _tokenizer = open_clip.get_tokenizer(MODEL_NAME)
