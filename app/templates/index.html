@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Fresh Keep - 냉장고 관리</title>
+
+    <link rel="stylesheet"
+          href="/static/style.css">
+
+    <script src="/static/script.js" defer></script>
+</head>
+
+<body>
+
+    <header class="header">
+        <div class="header-inner">
+            <a href="/" class="logo">FRESH KEEP</a>
+
+            <nav>
+                <a href="#inventory">나의 냉장고</a>
+                <a href="#recipes">레시피 추천</a>
+                <a href="/docs">API 문서</a>
+            </nav>
+        </div>
+    </header>
+
+    <main class="container">
+
+        <section class="hero">
+            <span class="eyebrow">SMART FRIDGE MANAGER</span>
+
+            <h1>나의 냉장고</h1>
+
+            <p>
+                냉장고 속 재료를 관리하고
+                음식물 낭비를 줄여보세요.
+            </p>
+        </section>
+
+        <!-- 재료 현황 -->
+        <section class="stats">
+
+            <article class="stat-card">
+                <span>전체 등록 재료</span>
+                <strong id="total-count">0</strong>
+                <small>등록 건수</small>
+            </article>
+
+            <article class="stat-card urgent-card">
+                <span>기한 임박</span>
+                <strong id="urgent-count">0</strong>
+                <small>3일 이내</small>
+            </article>
+
+            <article class="stat-card expired-card">
+                <span>기한 경과</span>
+                <strong id="expired-count">0</strong>
+                <small>확인이 필요한 재료</small>
+            </article>
+
+        </section>
+
+        <!-- 재료 등록 -->
+        <section class="panel">
+
+            <div class="section-heading">
+                <h2>재료 등록</h2>
+                <p>냉장고에 보관 중인 재료를 추가하세요.</p>
+            </div>
+
+            <form id="ingredient-form">
+
+                <div class="form-grid">
+
+                    <label>
+                        재료 선택
+                        <select id="ingredient-id" required>
+                            <option value="">
+                                재료를 선택하세요
+                            </option>
+                        </select>
+                    </label>
+
+                    <label>
+                        수량
+                        <input
+                            type="number"
+                            id="quantity"
+                            min="0.01"
+                            step="any"
+                            value="1"
+                            required>
+                    </label>
+
+                    <label>
+                        구매일
+                        <input
+                            type="date"
+                            id="purchased">
+                    </label>
+
+                    <label>
+                        관리 기한 (선택)
+                        <input
+                            type="date"
+                            id="expiry">
+                    </label>
+
+                </div>
+
+                <p id="shelf-life-info" class="hint">
+                    재료를 선택하면 기본 관리 일수가 표시됩니다.
+                </p>
+
+                <button type="submit" id="register-button">
+                    + 냉장고에 등록하기
+                </button>
+
+            </form>
+
+            <p id="form-message" role="status"
+               aria-live="polite"></p>
+
+            <p class="notice">
+                자동 계산 날짜는 관리용 추정치입니다.
+                실제 식품의 표시 기한과 보관 상태를 확인하세요.
+            </p>
+
+        </section>
+
+        <!-- AI 기능 연결 예정 -->
+        <section class="panel ai-panel">
+
+            <div>
+                <h2>AI 사진 인식</h2>
+                <p>
+                    음식 사진을 분석하여 재료를 등록하는 기능입니다.
+                </p>
+            </div>
+
+            <button type="button" disabled>
+                연동 준비 중
+            </button>
+
+        </section>
+
+        <!-- 냉장고 목록 -->
+        <section class="panel" id="inventory">
+
+            <div class="section-heading">
+                <h2>보관 중인 재료</h2>
+                <p>관리 기한이 가까운 재료부터 표시됩니다.</p>
+            </div>
+
+            <div class="filters">
+
+                <button type="button"
+                        class="filter active"
+                        data-filter="all">
+                    전체
+                </button>
+
+                <button type="button"
+                        class="filter"
+                        data-filter="urgent">
+                    기한 임박
+                </button>
+
+                <button type="button"
+                        class="filter"
+                        data-filter="expired">
+                    기한 경과
+                </button>
+
+            </div>
+
+            <div id="inventory-list">
+                데이터를 불러오는 중입니다.
+            </div>
+
+        </section>
+
+        <!-- 레시피 추천 -->
+        <section class="panel" id="recipes">
+
+            <div class="section-heading">
+                <h2>오늘의 추천 레시피</h2>
+                <p>관리 기한이 임박한 재료를 우선 추천합니다.</p>
+            </div>
+
+            <div id="recipe-list">
+                추천 레시피를 불러오는 중입니다.
+            </div>
+
+            <p class="notice">
+                재료 일치율은 재료 종류를 기준으로 계산됩니다.
+                필요한 수량과 양념은 별도로 확인하세요.
+            </p>
+
+        </section>
+
+    </main>
+
+    <footer>
+        Fresh Keep · 오픈소스 텀프로젝트
+    </footer>
+
+</body>
+</html>
