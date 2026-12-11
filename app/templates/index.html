@@ -207,6 +207,74 @@
     <footer>
         Fresh Keep · 오픈소스 텀프로젝트
     </footer>
+<!-- 재료 수정 모달 -->
+<dialog id="edit-dialog">
 
+    <form id="edit-form" class="edit-form">
+
+        <div class="edit-header">
+            <h2>재료 정보 수정</h2>
+
+            <button
+                type="button"
+                id="edit-close"
+                class="edit-close"
+                aria-label="닫기"
+            >
+                ×
+            </button>
+        </div>
+
+        <input type="hidden" id="edit-id">
+
+        <p id="edit-name" class="edit-name"></p>
+
+        <label for="edit-quantity">
+            보유 수량
+        </label>
+
+        <input
+            type="number"
+            id="edit-quantity"
+            min="0.01"
+            step="any"
+            required
+        >
+
+        <label for="edit-expiry">
+            관리 기한
+        </label>
+
+        <input
+            type="date"
+            id="edit-expiry"
+            required
+        >
+
+        <p id="edit-message" role="status"></p>
+
+        <div class="edit-actions">
+
+            <button
+                type="button"
+                id="edit-cancel"
+                class="edit-cancel"
+            >
+                취소
+            </button>
+
+            <button
+                type="submit"
+                id="edit-save"
+                class="edit-save"
+            >
+                변경사항 저장
+            </button>
+
+        </div>
+
+    </form>
+
+</dialog>
 </body>
 </html>

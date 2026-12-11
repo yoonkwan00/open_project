@@ -489,3 +489,214 @@ def test_javascript_file(client):
     )
 
     assert "registerIngredient" in response.text
+
+# ==========================================
+# 8. 재료 수정 테스트
+# ==========================================
+
+def test_update_quantity(client):
+
+    response = add_ingredient(
+        client,
+        ingredient_id="egg",
+        quantity=10
+    )
+
+    assert response.status_code == 201
+
+    row_id = response.json()["id"]
+
+    before = client.get("/api/inventory").json()[0]
+
+    response = client.patch(
+        f"/api/inventory/{row_id}",
+        json={"quantity": 7}
+    )
+
+    assert response.status_code == 200
+
+    item = client.get("/api/inventory").json()[0]
+
+    assert item["quantity"] == 7
+    assert item["expiry"] == before["expiry"]
+    assert item["manual"] == before["manual"]
+
+
+def test_update_expiry(client):
+
+    response = add_ingredient(
+        client,
+        ingredient_id="egg",
+        quantity=3
+    )
+
+    assert response.status_code == 201
+
+    row_id = response.json()["id"]
+
+    new_expiry = (
+        date.today() + timedelta(days=2)
+    ).isoformat()
+
+    response = client.patch(
+        f"/api/inventory/{row_id}",
+        json={"expiry": new_expiry}
+    )
+
+    assert response.status_code == 200
+
+    item = client.get("/api/inventory").json()[0]
+
+    assert item["expiry"] == new_expiry
+    assert item["quantity"] == 3
+    assert item["manual"] == 1
+    assert item["remaining"] == 2
+
+
+def test_update_both(client):
+
+    response = add_ingredient(
+        client,
+        ingredient_id="tofu",
+        quantity=5
+    )
+
+    assert response.status_code == 201
+
+    row_id = response.json()["id"]
+
+    new_expiry = (
+        date.today() + timedelta(days=1)
+    ).isoformat()
+
+    response = client.patch(
+        f"/api/inventory/{row_id}",
+        json={
+            "quantity": 2,
+            "expiry": new_expiry
+        }
+    )
+
+    assert response.status_code == 200
+
+    item = client.get("/api/inventory").json()[0]
+
+    assert item["quantity"] == 2
+    assert item["expiry"] == new_expiry
+
+
+@pytest.mark.parametrize("quantity", [0, -1])
+def test_update_invalid_quantity(client, quantity):
+
+    response = add_ingredient(client)
+
+    assert response.status_code == 201
+
+    row_id = response.json()["id"]
+
+    response = client.patch(
+        f"/api/inventory/{row_id}",
+        json={"quantity": quantity}
+    )
+
+    assert response.status_code == 422
+
+
+def test_update_missing_ingredient(client):
+
+    response = client.patch(
+        "/api/inventory/999999",
+        json={"quantity": 3}
+    )
+
+    assert response.status_code == 404
+
+
+def test_update_empty_payload(client):
+
+    response = add_ingredient(client)
+
+    assert response.status_code == 201
+
+    row_id = response.json()["id"]
+
+    response = client.patch(
+        f"/api/inventory/{row_id}",
+        json={}
+    )
+
+    assert response.status_code == 400
+
+
+def test_update_invalid_expiry(client):
+
+    response = add_ingredient(client)
+
+    assert response.status_code == 201
+
+    row_id = response.json()["id"]
+
+    yesterday = (
+        date.today() - timedelta(days=1)
+    ).isoformat()
+
+    response = client.patch(
+        f"/api/inventory/{row_id}",
+        json={"expiry": yesterday}
+    )
+
+    assert response.status_code == 400
+
+
+def test_update_recipe_priority(client):
+
+    today = date.today()
+
+    response = add_ingredient(
+        client,
+        ingredient_id="tofu",
+        expiry=(today + timedelta(days=7)).isoformat()
+    )
+
+    assert response.status_code == 201
+
+    row_id = response.json()["id"]
+
+    response = add_ingredient(
+        client,
+        ingredient_id="egg",
+        expiry=(today + timedelta(days=7)).isoformat()
+    )
+
+    assert response.status_code == 201
+
+    before = client.get(
+        "/api/recipes/recommend"
+    ).json()["recipes"]
+
+    before_recipe = next(
+        recipe for recipe in before
+        if recipe["id"] == "recipe_001"
+    )
+
+    response = client.patch(
+        f"/api/inventory/{row_id}",
+        json={
+            "expiry": (
+                today + timedelta(days=1)
+            ).isoformat()
+        }
+    )
+
+    assert response.status_code == 200
+
+    after = client.get(
+        "/api/recipes/recommend"
+    ).json()["recipes"]
+
+    after_recipe = next(
+        recipe for recipe in after
+        if recipe["id"] == "recipe_001"
+    )
+
+    assert after_recipe["score"] > before_recipe["score"]

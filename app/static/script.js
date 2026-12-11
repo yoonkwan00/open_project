@@ -369,6 +369,14 @@ function renderInventory() {
                     삭제
                 </button>
 
+                <button
+                    type="button"
+                    class="edit-button"
+                    data-id="${item.id}"
+                    >
+                    수정
+                </button>
+
             </article>
         `;
 
@@ -635,3 +643,152 @@ document.addEventListener(
         await refreshDashboard();
     }
 );
+
+let editingIngredient = null;
+
+
+// 재료 수정 화면 열기
+function openEditDialog(rowId) {
+
+    const item = inventory.find(
+        item => Number(item.id) === Number(rowId)
+    );
+
+    if (!item) {
+        alert("재료 정보를 찾을 수 없습니다.");
+        return;
+    }
+
+    editingIngredient = { ...item };
+
+    document.getElementById("edit-id").value = item.id;
+
+    document.getElementById("edit-name").textContent =
+        item.name;
+
+    document.getElementById("edit-quantity").value =
+        item.quantity;
+
+    document.getElementById("edit-expiry").value =
+        item.expiry;
+
+    document.getElementById("edit-expiry").min =
+        item.purchased;
+
+    document.getElementById("edit-message").textContent =
+        "";
+
+    document.getElementById("edit-dialog").showModal();
+}
+
+
+// 재료 수정 화면 닫기
+function closeEditDialog() {
+
+    document.getElementById("edit-dialog").close();
+
+    editingIngredient = null;
+}
+
+
+// 재료 수정 요청
+async function updateIngredient(event) {
+
+    event.preventDefault();
+
+    if (!editingIngredient) {
+        return;
+    }
+
+    const rowId = document.getElementById("edit-id").value;
+
+    const quantity = Number(
+        document.getElementById("edit-quantity").value
+    );
+
+    const expiry = document.getElementById("edit-expiry").value;
+
+    const message = document.getElementById("edit-message");
+
+    const saveButton = document.getElementById("edit-save");
+
+    const payload = {};
+
+    if (!Number.isFinite(quantity) || quantity <= 0) {
+        message.textContent = "수량은 0보다 커야 합니다.";
+        return;
+    }
+
+    if (quantity !== Number(editingIngredient.quantity)) {
+        payload.quantity = quantity;
+    }
+
+    if (expiry !== editingIngredient.expiry) {
+        payload.expiry = expiry;
+    }
+
+    if (Object.keys(payload).length === 0) {
+        message.textContent = "변경된 내용이 없습니다.";
+        return;
+    }
+
+    saveButton.disabled = true;
+    message.textContent = "저장 중입니다.";
+
+    try {
+
+        await request(
+            `/api/inventory/${rowId}`,
+            {
+                method: "PATCH",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify(payload)
+            }
+        );
+
+        closeEditDialog();
+
+        await refreshDashboard();
+
+    } catch (error) {
+
+        message.textContent = error.message;
+
+    } finally {
+
+        saveButton.disabled = false;
+    }
+}
+
+
+// 수정 버튼 및 모달 이벤트
+document.addEventListener("DOMContentLoaded", () => {
+
+    document.getElementById("edit-form")
+        .addEventListener("submit", updateIngredient);
+
+    document.getElementById("edit-close")
+        .addEventListener("click", closeEditDialog);
+
+    document.getElementById("edit-cancel")
+        .addEventListener("click", closeEditDialog);
+
+    document.getElementById("edit-dialog")
+        .addEventListener("close", () => {
+            editingIngredient = null;
+        });
+
+    document.getElementById("inventory-list")
+        .addEventListener("click", event => {
+
+            const button = event.target.closest(
+                ".edit-button"
+            );
+
+            if (button) {
+                openEditDialog(button.dataset.id);
+            }
+        });
+});
