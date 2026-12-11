@@ -792,3 +792,390 @@ document.addEventListener("DOMContentLoaded", () => {
             }
         });
 });
+
+// ==========================================
+// AI 식재료 인식
+// ==========================================
+
+const AI_API_URL = "/api/recognize";
+
+// API 연동 전 UI 테스트용
+// 실제 API 연결 후 반드시 false로 변경
+const AI_TEST_MODE = true;
+
+const AI_MAX_FILE_SIZE = 10 * 1024 * 1024;
+
+const AI_ALLOWED_TYPES = [
+    "image/jpeg",
+    "image/png",
+    "image/webp"
+];
+
+let aiSelectedFile = null;
+let aiPreviewUrl = null;
+let aiCandidates = [];
+let aiSelectedCandidate = null;
+
+
+// AI 인식 결과 초기화
+function resetAIResults() {
+
+    aiCandidates = [];
+    aiSelectedCandidate = null;
+
+    document.getElementById("ai-results").hidden = true;
+
+    document.getElementById("ai-candidates").innerHTML = "";
+
+    document.getElementById("ai-select-button").disabled = true;
+}
+
+
+// 이미지 초기화
+function resetAIImage() {
+
+    aiSelectedFile = null;
+
+    if (aiPreviewUrl) {
+        URL.revokeObjectURL(aiPreviewUrl);
+        aiPreviewUrl = null;
+    }
+
+    document.getElementById("ai-image").value = "";
+
+    document.getElementById("ai-preview")
+        .removeAttribute("src");
+
+    document.getElementById("ai-preview-box").hidden = true;
+
+    document.getElementById("ai-analyze-button").disabled = true;
+
+    document.getElementById("ai-file-name").textContent = "";
+
+    document.getElementById("ai-message").textContent = "";
+
+    resetAIResults();
+}
+
+
+// 이미지 선택 및 검증
+function handleAIImage(event) {
+
+    const file = event.target.files[0];
+
+    resetAIImage();
+
+    if (!file) {
+        return;
+    }
+
+    const message = document.getElementById("ai-message");
+
+    if (!AI_ALLOWED_TYPES.includes(file.type)) {
+
+        message.textContent =
+            "JPG, PNG, WEBP 이미지 파일만 사용할 수 있습니다.";
+
+        return;
+    }
+
+    if (file.size > AI_MAX_FILE_SIZE) {
+
+        message.textContent =
+            "이미지 파일은 10MB 이하여야 합니다.";
+
+        return;
+    }
+
+    if (file.size === 0) {
+
+        message.textContent =
+            "비어 있는 이미지 파일입니다.";
+
+        return;
+    }
+
+    aiSelectedFile = file;
+
+    aiPreviewUrl = URL.createObjectURL(file);
+
+    document.getElementById("ai-preview").src =
+        aiPreviewUrl;
+
+    document.getElementById("ai-preview-box").hidden =
+        false;
+
+    document.getElementById("ai-file-name").textContent =
+        file.name;
+
+    document.getElementById("ai-analyze-button").disabled =
+        false;
+
+    message.textContent = "사진 선택 완료";
+}
+
+
+// AI 인식 요청
+async function analyzeAIImage() {
+
+    if (!aiSelectedFile) {
+        return;
+    }
+
+    resetAIResults();
+
+    const message = document.getElementById("ai-message");
+
+    const analyzeButton =
+        document.getElementById("ai-analyze-button");
+
+    const imageInput =
+        document.getElementById("ai-image");
+
+    const removeButton =
+        document.getElementById("ai-remove-image");
+
+    analyzeButton.disabled = true;
+    imageInput.disabled = true;
+    removeButton.disabled = true;
+
+    message.textContent =
+        "AI가 식재료를 분석하고 있습니다.";
+
+    try {
+
+        let results;
+
+        if (AI_TEST_MODE) {
+
+            // 실제 AI 결과가 아닌 UI 테스트 데이터
+            results = [
+                {
+                    id: "egg",
+                    ko: "달걀",
+                    score: 0.92
+                },
+                {
+                    id: "potato",
+                    ko: "감자",
+                    score: 0.05
+                },
+                {
+                    id: "onion",
+                    ko: "양파",
+                    score: 0.03
+                }
+            ];
+
+        } else {
+
+            const formData = new FormData();
+
+            formData.append("file", aiSelectedFile);
+
+            const response = await fetch(AI_API_URL, {
+                method: "POST",
+                body: formData
+            });
+
+            const data = await response.json();
+
+            if (!response.ok) {
+
+                throw new Error(
+                    typeof data.detail === "string"
+                        ? data.detail
+                        : "AI 분석 요청에 실패했습니다."
+                );
+            }
+
+            results = data;
+        }
+
+        if (!Array.isArray(results) || results.length === 0) {
+
+            throw new Error(
+                "AI 인식 결과가 없습니다."
+            );
+        }
+
+        aiCandidates = results.filter(item =>
+
+            item &&
+            typeof item.id === "string" &&
+            typeof item.ko === "string" &&
+            typeof item.score === "number" &&
+            Number.isFinite(item.score) &&
+            item.score >= 0 &&
+            item.score <= 1
+
+        ).slice(0, 3);
+
+        if (aiCandidates.length === 0) {
+
+            throw new Error(
+                "올바른 AI 인식 결과를 받지 못했습니다."
+            );
+        }
+
+        renderAICandidates();
+
+        message.textContent = AI_TEST_MODE
+
+            ? "테스트 모드: 실제 AI 분석 결과가 아닙니다."
+
+            : "분석 완료! 등록할 재료를 선택해 주세요.";
+
+    } catch (error) {
+
+        resetAIResults();
+
+        message.textContent =
+            `AI 분석 실패: ${error.message}`;
+
+    } finally {
+
+        analyzeButton.disabled = !aiSelectedFile;
+        imageInput.disabled = false;
+        removeButton.disabled = false;
+    }
+}
+
+
+// AI 후보 화면 출력
+function renderAICandidates() {
+
+    const container =
+        document.getElementById("ai-candidates");
+
+    container.innerHTML = "";
+
+    aiCandidates.forEach((candidate, index) => {
+
+        const score = candidate.score * 100;
+
+        const label = document.createElement("label");
+
+        label.className = "ai-candidate";
+
+        const radio = document.createElement("input");
+
+        radio.type = "radio";
+        radio.name = "ai-candidate";
+        radio.value = String(index);
+
+        const info = document.createElement("div");
+
+        info.className = "ai-candidate-info";
+
+        const name = document.createElement("strong");
+
+        name.textContent = candidate.ko;
+
+        const track = document.createElement("div");
+
+        track.className = "ai-score-track";
+
+        const fill = document.createElement("div");
+
+        fill.className = "ai-score-fill";
+        fill.style.width = `${score}%`;
+
+        track.appendChild(fill);
+
+        info.append(name, track);
+
+        const scoreText = document.createElement("span");
+
+        scoreText.className = "ai-score";
+        scoreText.textContent = `${score.toFixed(1)}%`;
+
+        radio.addEventListener("change", () => {
+
+            aiSelectedCandidate = candidate;
+
+            document.getElementById(
+                "ai-select-button"
+            ).disabled = false;
+        });
+
+        label.append(radio, info, scoreText);
+
+        container.appendChild(label);
+    });
+
+    document.getElementById("ai-results").hidden = false;
+}
+
+
+// 기존 재료 등록 폼과 연결
+function selectAIIngredient() {
+
+    if (!aiSelectedCandidate) {
+        return;
+    }
+
+    const ingredientSelect =
+        document.getElementById("ingredient-id");
+
+    const quantityInput =
+        document.getElementById("quantity");
+
+    const exists = Array.from(
+        ingredientSelect.options
+    ).some(option =>
+        option.value === aiSelectedCandidate.id
+    );
+
+    if (!exists) {
+
+        document.getElementById("ai-message").textContent =
+            "재료 카탈로그에 없는 재료입니다.";
+
+        return;
+    }
+
+    ingredientSelect.value = aiSelectedCandidate.id;
+
+    ingredientSelect.dispatchEvent(
+        new Event("change", { bubbles: true })
+    );
+
+    document.getElementById("ingredient-form")
+        .scrollIntoView({
+            behavior: "smooth",
+            block: "center"
+        });
+
+    quantityInput.focus({ preventScroll: true });
+
+    document.getElementById("ai-message").textContent =
+        `${aiSelectedCandidate.ko} 선택 완료. ` +
+        "수량과 관리 기한을 확인한 뒤 등록해 주세요.";
+}
+
+
+// AI 화면 이벤트 연결
+document.addEventListener("DOMContentLoaded", () => {
+
+    document.getElementById("ai-image")
+        .addEventListener("change", handleAIImage);
+
+    document.getElementById("ai-remove-image")
+        .addEventListener("click", resetAIImage);
+
+    document.getElementById("ai-analyze-button")
+        .addEventListener("click", analyzeAIImage);
+
+    document.getElementById("ai-select-button")
+        .addEventListener("click", selectAIIngredient);
+
+    document.getElementById("ai-preview")
+        .addEventListener("error", () => {
+
+            resetAIImage();
+
+            document.getElementById("ai-message").textContent =
+                "이미지를 읽을 수 없습니다.";
+        });
+});

@@ -616,3 +616,175 @@ footer {
         flex-direction: column;
     }
 }
+
+/* AI 식재료 인식 */
+
+.ai-panel {
+    background: #ffffff;
+    border: 1px solid #dce7df;
+    border-radius: 16px;
+    padding: 24px;
+    margin-bottom: 24px;
+}
+
+.ai-description {
+    color: #64756b;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+.ai-upload-area {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 160px;
+    padding: 20px;
+    margin: 16px 0;
+    border: 2px dashed #9fbea8;
+    border-radius: 12px;
+    background: #f5faf6;
+    cursor: pointer;
+    text-align: center;
+}
+
+.ai-upload-area:hover {
+    background: #e8f5ec;
+    border-color: #38835b;
+}
+
+.ai-upload-area span {
+    color: #64756b;
+    font-size: 13px;
+}
+
+.ai-upload-area .ai-upload-icon {
+    font-size: 36px;
+}
+
+.ai-upload-area input {
+    max-width: 100%;
+}
+
+#ai-preview-box {
+    text-align: center;
+    margin: 16px 0;
+}
+
+#ai-preview {
+    width: 100%;
+    max-width: 320px;
+    max-height: 260px;
+    object-fit: contain;
+    border-radius: 12px;
+}
+
+#ai-file-name {
+    color: #64756b;
+    font-size: 13px;
+    overflow-wrap: anywhere;
+}
+
+#ai-remove-image {
+    background: transparent;
+    color: #b45353;
+    border: 1px solid #e5bcbc;
+    border-radius: 8px;
+    padding: 8px 14px;
+    cursor: pointer;
+}
+
+#ai-analyze-button,
+#ai-select-button {
+    width: 100%;
+    padding: 13px;
+    margin-top: 12px;
+    background: #38835b;
+    color: #ffffff;
+    border: none;
+    border-radius: 9px;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+#ai-analyze-button:disabled,
+#ai-select-button:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+#ai-message {
+    font-size: 14px;
+    color: #52635a;
+    margin: 12px 0;
+}
+
+#ai-results {
+    margin-top: 20px;
+    border-top: 1px solid #dce7df;
+    padding-top: 16px;
+}
+
+.ai-candidate {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px;
+    margin: 8px 0;
+    border: 1px solid #dce7df;
+    border-radius: 10px;
+    cursor: pointer;
+}
+
+.ai-candidate:hover {
+    background: #f0f8f2;
+}
+
+.ai-candidate input {
+    width: auto;
+    margin: 0;
+}
+
+.ai-candidate-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.ai-score-track {
+    height: 7px;
+    background: #e3ebe5;
+    border-radius: 8px;
+    margin-top: 8px;
+    overflow: hidden;
+}
+
+.ai-score-fill {
+    height: 100%;
+    background: #38835b;
+    border-radius: 8px;
+}
+
+.ai-score {
+    font-size: 14px;
+    font-weight: 600;
+    color: #38835b;
+}
+
+.ai-notice {
+    display: block;
+    color: #77867d;
+    margin-top: 14px;
+    line-height: 1.6;
+}
+
+@media (max-width: 600px) {
+    .ai-panel {
+        padding: 16px;
+    }
+
+    .ai-upload-area {
+        min-height: 130px;
+    }
+}
