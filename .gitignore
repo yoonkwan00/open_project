@@ -179,3 +179,6 @@ venv/
 *.onnx
 models/
 checkpoints/
+
+# 인터넷에서 받은 평가용 샘플 사진 (저작권 문제로 저장소에 올리지 않음)
+samples/clip/
