@@ -9,6 +9,7 @@ from fastapi.templating import Jinja2Templates
 from app.services.inventory import init_db
 from app.routers import ingredients
 from app.routers import recipes
+from app.routers import recognize
 
 
 # app 폴더의 절대 경로
@@ -54,6 +55,7 @@ templates = Jinja2Templates(
 # API Router 등록
 app.include_router(ingredients.router)
 app.include_router(recipes.router)
+app.include_router(recognize.router)
 
 
 # 메인 웹페이지

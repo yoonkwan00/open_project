@@ -801,7 +801,7 @@ const AI_API_URL = "/api/recognize";
 
 // API 연동 전 UI 테스트용
 // 실제 API 연결 후 반드시 false로 변경
-const AI_TEST_MODE = true;
+const AI_TEST_MODE = false;
 
 const AI_MAX_FILE_SIZE = 10 * 1024 * 1024;
 

@@ -111,6 +111,11 @@ def _get_text_features() -> tuple[list[dict[str, str]], torch.Tensor]:
     return _ingredients, _text_features
 
 
+def warm_up() -> None:
+    """모델과 텍스트 임베딩을 미리 불러온다 (서버 시작 시 호출용)."""
+    _get_text_features()
+
+
 def _open_image(image: Image.Image | str | Path) -> Image.Image:
     """입력을 RGB PIL 이미지로 바꾼다. 실패하면 한국어 ValueError."""
     if isinstance(image, Image.Image):
