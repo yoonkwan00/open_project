@@ -154,3 +154,76 @@ def delete_ingredient(row_id: int):
         """, (row_id,))
 
         return cursor.rowcount > 0
+
+def update_ingredient(
+    row_id: int,
+    quantity: float | None = None,
+    expiry: date | None = None
+) -> bool:
+
+    if quantity is None and expiry is None:
+        raise ValueError("수정할 내용이 없습니다.")
+
+    if quantity is not None:
+        if not math.isfinite(quantity) or quantity <= 0:
+            raise ValueError("수량은 0보다 커야 합니다.")
+
+    with closing(connect()) as conn:
+
+        with conn:
+
+            row = conn.execute(
+                """
+                SELECT quantity, purchased, expiry, manual
+                FROM inventory
+                WHERE id = ?
+                """,
+                (row_id,)
+            ).fetchone()
+
+            if row is None:
+                return False
+
+            purchased = date.fromisoformat(
+                row["purchased"]
+            )
+
+            new_quantity = (
+                quantity
+                if quantity is not None
+                else row["quantity"]
+            )
+
+            new_expiry = (
+                expiry
+                if expiry is not None
+                else date.fromisoformat(row["expiry"])
+            )
+
+            if new_expiry < purchased:
+                raise ValueError(
+                    "관리 기한은 구매일보다 빠를 수 없습니다."
+                )
+
+            manual = (
+                1 if expiry is not None
+                else row["manual"]
+            )
+
+            conn.execute(
+                """
+                UPDATE inventory
+                SET quantity = ?,
+                    expiry = ?,
+                    manual = ?
+                WHERE id = ?
+                """,
+                (
+                    new_quantity,
+                    new_expiry.isoformat(),
+                    manual,
+                    row_id
+                )
+            )
+
+    return True

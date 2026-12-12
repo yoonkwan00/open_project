@@ -8,7 +8,8 @@ from app.services.inventory import (
     DAYS,
     register_ingredient,
     list_inventory,
-    delete_ingredient
+    delete_ingredient,
+    update_ingredient
 )
 
 
@@ -104,5 +105,53 @@ def remove_ingredient(row_id: int):
 
     return {
         "message": "재료 삭제 성공",
+        "id": row_id
+    }
+
+class IngredientUpdate(BaseModel):
+
+    quantity: float | None = Field(
+        default=None,
+        gt=0,
+        allow_inf_nan=False,
+        description="변경할 재료 수량"
+    )
+
+    expiry: date | None = Field(
+        default=None,
+        description="변경할 관리 기한"
+    )
+
+
+@router.patch("/inventory/{row_id}")
+def modify_ingredient(
+    row_id: int,
+    data: IngredientUpdate
+):
+
+    try:
+
+        updated = update_ingredient(
+            row_id=row_id,
+            quantity=data.quantity,
+            expiry=data.expiry
+        )
+
+    except ValueError as e:
+
+        raise HTTPException(
+            status_code=400,
+            detail=str(e)
+        ) from e
+
+    if not updated:
+
+        raise HTTPException(
+            status_code=404,
+            detail="등록된 재료를 찾을 수 없습니다."
+        )
+
+    return {
+        "message": "재료 수정 성공",
         "id": row_id
     }

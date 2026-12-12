@@ -131,21 +131,82 @@
 
         </section>
 
-        <!-- AI 기능 연결 예정 -->
-        <section class="panel ai-panel">
+        <section class="ai-panel" id="ai-recognition">
 
-            <div>
-                <h2>AI 사진 인식</h2>
-                <p>
-                    음식 사진을 분석하여 재료를 등록하는 기능입니다.
-                </p>
-            </div>
+    <h2>AI 식재료 인식</h2>
 
-            <button type="button" disabled>
-                연동 준비 중
-            </button>
+    <p class="ai-description">
+        식재료 사진을 촬영하거나 업로드하면
+        AI가 재료를 분석합니다.
+    </p>
 
-        </section>
+    <label for="ai-image" class="ai-upload-area">
+
+        <span class="ai-upload-icon">📷</span>
+
+        <strong>식재료 사진 선택</strong>
+
+        <span>JPG, PNG, WEBP / 최대 10MB</span>
+
+        <input
+            type="file"
+            id="ai-image"
+            accept="image/jpeg,image/png,image/webp"
+        >
+
+    </label>
+
+    <div id="ai-preview-box" hidden>
+
+        <img
+            id="ai-preview"
+            alt="선택한 식재료 사진"
+        >
+
+        <p id="ai-file-name"></p>
+
+        <button type="button" id="ai-remove-image">
+            사진 제거
+        </button>
+
+    </div>
+
+    <button
+        type="button"
+        id="ai-analyze-button"
+        disabled
+    >
+        AI 재료 분석하기
+    </button>
+
+    <p id="ai-message" role="status"></p>
+
+    <div id="ai-results" hidden>
+
+        <h3>AI 인식 결과</h3>
+
+        <p>
+            AI가 추천한 후보 중 실제 재료를 선택해 주세요.
+        </p>
+
+        <div id="ai-candidates"></div>
+
+        <button
+            type="button"
+            id="ai-select-button"
+            disabled
+        >
+            선택한 재료 등록하기
+        </button>
+
+    </div>
+
+    <small class="ai-notice">
+        AI 인식 결과는 실제 재료와 다를 수 있습니다.
+        등록 전 반드시 확인해 주세요.
+    </small>
+
+</section>
 
         <!-- 냉장고 목록 -->
         <section class="panel" id="inventory">
@@ -207,6 +268,74 @@
     <footer>
         Fresh Keep · 오픈소스 텀프로젝트
     </footer>
+<!-- 재료 수정 모달 -->
+<dialog id="edit-dialog">
 
+    <form id="edit-form" class="edit-form">
+
+        <div class="edit-header">
+            <h2>재료 정보 수정</h2>
+
+            <button
+                type="button"
+                id="edit-close"
+                class="edit-close"
+                aria-label="닫기"
+            >
+                ×
+            </button>
+        </div>
+
+        <input type="hidden" id="edit-id">
+
+        <p id="edit-name" class="edit-name"></p>
+
+        <label for="edit-quantity">
+            보유 수량
+        </label>
+
+        <input
+            type="number"
+            id="edit-quantity"
+            min="0.01"
+            step="any"
+            required
+        >
+
+        <label for="edit-expiry">
+            관리 기한
+        </label>
+
+        <input
+            type="date"
+            id="edit-expiry"
+            required
+        >
+
+        <p id="edit-message" role="status"></p>
+
+        <div class="edit-actions">
+
+            <button
+                type="button"
+                id="edit-cancel"
+                class="edit-cancel"
+            >
+                취소
+            </button>
+
+            <button
+                type="submit"
+                id="edit-save"
+                class="edit-save"
+            >
+                변경사항 저장
+            </button>
+
+        </div>
+
+    </form>
+
+</dialog>
 </body>
 </html>
