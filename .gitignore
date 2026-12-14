@@ -197,3 +197,8 @@ samples/clip/
 # Windows system files
 Thumbs.db
 Desktop.ini
+
+# Food API generated data
+data/food_api_cache.json
+data/food_api_cache.json.tmp
+data/food_api_sample.json

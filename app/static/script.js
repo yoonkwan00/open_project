@@ -1,7 +1,9 @@
 let catalog = [];
 let inventory = [];
 let currentFilter = "all";
-
+let recommendedRecipes = [];
+let currentRecipeSource = "all";
+let recipeRequestId = 0;
 
 // HTML 특수문자 처리
 function escapeHTML(value) {
@@ -407,138 +409,407 @@ async function deleteIngredient(id) {
 
 
 // 추천 레시피 불러오기
+
 async function loadRecipes() {
-
-    const data = await request(
-        "/api/recipes/recommend?limit=5"
-    );
-
-    renderRecipes(data.recipes);
-}
-
-
-// 추천 레시피 화면 생성
-function renderRecipes(recipes) {
 
     const container =
         document.getElementById("recipe-list");
 
-    if (recipes.length === 0) {
+    const summary =
+        document.getElementById("recipe-summary");
+
+    const requestId = ++recipeRequestId;
+
+    summary.textContent =
+        "추천 레시피를 불러오는 중입니다.";
+
+    try {
+
+        const data = await request(
+            "/api/recipes/recommend?limit=20"
+        );
+
+        // 이전 요청이 늦게 도착한 경우 무시
+        if (requestId !== recipeRequestId) {
+            return;
+        }
+
+        recommendedRecipes =
+            Array.isArray(data.recipes)
+                ? data.recipes
+                : [];
+
+        renderRecipes();
+
+    } catch (error) {
+
+        if (requestId !== recipeRequestId) {
+            return;
+        }
+
+        recommendedRecipes = [];
+
+        summary.textContent =
+            "레시피를 불러오지 못했습니다.";
 
         container.innerHTML = `
-            <div class="empty">
-                재료를 등록하면 추천 레시피가 표시됩니다.
+
+            <div class="recipe-empty-state">
+
+                ${escapeHTML(
+                    error.message ||
+                    "레시피 서버 연결 오류"
+                )}
+
             </div>
+
+        `;
+
+    }
+
+}
+
+
+
+// 추천 레시피 화면 생성
+
+function renderRecipes() {
+
+    const container =
+        document.getElementById("recipe-list");
+
+    const summary =
+        document.getElementById("recipe-summary");
+
+    const filteredRecipes =
+        recommendedRecipes.filter(recipe => {
+
+            if (currentRecipeSource === "all") {
+                return true;
+            }
+
+            return (recipe.source || "local")
+                === currentRecipeSource;
+
+        });
+
+    const publicCount =
+        recommendedRecipes.filter(
+            recipe => recipe.source === "food_api"
+        ).length;
+
+    const localCount =
+        recommendedRecipes.length - publicCount;
+
+    summary.textContent =
+        `추천 ${filteredRecipes.length}개 · ` +
+        `공공 ${publicCount}개 · 기본 ${localCount}개`;
+
+    if (filteredRecipes.length === 0) {
+
+        container.innerHTML = `
+
+            <div class="recipe-empty-state">
+
+                <strong>추천 레시피가 없습니다.</strong>
+
+                <p>
+                    식재료를 추가하거나
+                    다른 레시피 분류를 선택해 주세요.
+                </p>
+
+            </div>
+
         `;
 
         return;
+
     }
 
-    container.innerHTML = recipes.map(
-        (recipe, index) => {
+    container.innerHTML =
+        filteredRecipes.map(recipe => {
 
-        const matched = recipe.matched
-            .map(escapeHTML).join(", ");
+            const isPublic =
+                recipe.source === "food_api";
 
-        const missing = recipe.missing.length
-            ? recipe.missing.map(escapeHTML).join(", ")
-            : "없음";
+            const sourceName = isPublic
+                ? "식품안전나라"
+                : "FRESH KEEP 기본 레시피";
 
-        const urgent = recipe.urgent.length
-            ? recipe.urgent.map(item =>
-                `${escapeHTML(item.name)} ` +
-                `(${getStatus(item.remaining).text})`
-              ).join(", ")
-            : "없음";
+            const imageUrl =
+                safeRecipeImage(recipe.image);
 
-        const seasonings = recipe.seasonings
-            .map(escapeHTML).join(", ");
+            const rate = Math.min(
+                100,
+                Math.max(
+                    0,
+                    Number(recipe.match_rate) || 0
+                )
+            );
 
-        const steps = recipe.steps.map(
-            step => `<li>${escapeHTML(step)}</li>`
-        ).join("");
+            const unknown = Array.isArray(recipe.unmatched)
+                ? recipe.unmatched
+                : [];
 
-        const matchRate = Math.max(
-            0,
-            Math.min(100, Number(recipe.match_rate))
-        );
+            const missing = Array.isArray(recipe.missing)
+                ? recipe.missing.filter(
+                    item => !unknown.includes(item)
+                )
+                : [];
 
-        return `
-            <article class="recipe-card">
+            const urgent = Array.isArray(recipe.urgent)
+                ? recipe.urgent
+                : [];
 
-                <div class="recipe-header">
+            const urgentNames = urgent.map(item =>
+                `${item.name} (D-${item.remaining})`
+            );
 
-                    <h3>
-                        ${index + 1}.
-                        ${escapeHTML(recipe.name)}
-                    </h3>
+            const timeText =
+                recipe.time == null
+                    ? "시간 정보 없음"
+                    : `${recipe.time}분`;
 
-                    <span class="recipe-score">
-                        ${escapeHTML(recipe.score)}점
-                    </span>
+            const difficultyText =
+                recipe.difficulty || "난이도 정보 없음";
 
-                </div>
+            return `
 
-                <p class="recipe-meta">
-                    조리 시간: ${escapeHTML(recipe.time)}분
-                    · 난이도: ${escapeHTML(recipe.difficulty)}
-                </p>
+                <article class="public-recipe-card">
 
-                <p>
-                    재료 일치율: ${matchRate}%
-                </p>
+                    ${imageUrl ? `
 
-                <div class="match-track">
-                    <div class="match-fill"
-                         style="width: ${matchRate}%">
+                        <img
+                            class="recipe-main-image"
+                            src="${escapeHTML(imageUrl)}"
+                            alt="${escapeHTML(recipe.name)}"
+                            loading="lazy"
+                            referrerpolicy="no-referrer">
+
+                    ` : ""}
+
+                    <div class="recipe-card-body">
+
+                        <div class="recipe-card-top">
+
+                            <span class="recipe-source
+                                ${isPublic ? "source-public"
+                                           : "source-local"}">
+
+                                ${sourceName}
+
+                            </span>
+
+                            <span class="recipe-score">
+                                추천 점수
+                                ${escapeHTML(String(recipe.score))}
+                            </span>
+
+                        </div>
+
+                        <h3 class="recipe-card-title">
+                            ${escapeHTML(recipe.name)}
+                        </h3>
+
+                        <div class="recipe-meta">
+
+                            <span>
+                                ${escapeHTML(timeText)}
+                            </span>
+
+                            <span>
+                                ${escapeHTML(difficultyText)}
+                            </span>
+
+                            ${recipe.category ? `
+                                <span>
+                                    ${escapeHTML(recipe.category)}
+                                </span>
+                            ` : ""}
+
+                            ${recipe.method ? `
+                                <span>
+                                    ${escapeHTML(recipe.method)}
+                                </span>
+                            ` : ""}
+
+                        </div>
+
+                        <div class="recipe-match">
+
+                            <div class="recipe-match-label">
+
+                                <span>식재료 종류 일치율</span>
+
+                                <strong>${rate}%</strong>
+
+                            </div>
+
+                            <progress
+                                class="recipe-match-progress"
+                                value="${rate}"
+                                max="100"
+                                aria-label="식재료 종류 일치율">
+                            </progress>
+
+                        </div>
+
+                        <p class="recipe-cook-status">
+
+                            ${recipe.can_cook
+                                ? "관리 대상 필수 재료 종류 보유"
+                                : "추가 재료 확인 필요"}
+
+                        </p>
+
+                        ${urgentNames.length ? `
+
+                            <div class="recipe-ingredient-group">
+
+                                <strong>우선 소비 재료</strong>
+
+                                <div class="recipe-tags">
+
+                                    ${renderRecipeTags(
+                                        urgentNames,
+                                        "tag-urgent",
+                                        ""
+                                    )}
+
+                                </div>
+
+                            </div>
+
+                        ` : ""}
+
+                        <div class="recipe-ingredient-group">
+
+                            <strong>보유 재료</strong>
+
+                            <div class="recipe-tags">
+
+                                ${renderRecipeTags(
+                                    recipe.matched,
+                                    "tag-owned",
+                                    "없음"
+                                )}
+
+                            </div>
+
+                        </div>
+
+                        <div class="recipe-ingredient-group">
+
+                            <strong>부족 재료</strong>
+
+                            <div class="recipe-tags">
+
+                                ${renderRecipeTags(
+                                    missing,
+                                    "tag-missing",
+                                    "없음"
+                                )}
+
+                            </div>
+
+                        </div>
+
+                        ${unknown.length ? `
+
+                            <div class="recipe-ingredient-group">
+
+                                <strong>
+                                    보유 여부 확인 필요
+                                </strong>
+
+                                <div class="recipe-tags">
+
+                                    ${renderRecipeTags(
+                                        unknown,
+                                        "tag-unknown",
+                                        ""
+                                    )}
+
+                                </div>
+
+                            </div>
+
+                        ` : ""}
+
+                        <details class="recipe-details">
+
+                            <summary>
+                                상세 레시피 보기
+                            </summary>
+
+                            <div class="recipe-details-content">
+
+                                ${recipe.raw_ingredients ? `
+
+                                    <h4>전체 식재료 및 수량</h4>
+
+                                    <p class="recipe-raw-ingredients">
+                                        ${escapeHTML(
+                                            recipe.raw_ingredients
+                                        )}
+                                    </p>
+
+                                ` : ""}
+
+                                <h4>양념 및 조미료</h4>
+
+                                <div class="recipe-tags">
+
+                                    ${renderRecipeTags(
+                                        recipe.seasonings,
+                                        "tag-seasoning",
+                                        "별도 정보 없음"
+                                    )}
+
+                                </div>
+
+                                <h4>조리 방법</h4>
+
+                                ${renderRecipeSteps(recipe.steps)}
+
+                                ${isPublic ? `
+
+                                    <p class="recipe-source-note">
+                                        출처: 식품의약품안전처
+                                        조리식품의 레시피 DB
+                                        (COOKRCP01)
+                                    </p>
+
+                                ` : ""}
+
+                            </div>
+
+                        </details>
+
                     </div>
-                </div>
 
-                <p>
-                    <strong>보유 재료:</strong>
-                    ${matched}
-                </p>
+                </article>
 
-                <p>
-                    <strong>부족 재료:</strong>
-                    ${missing}
-                </p>
+            `;
 
-                <p>
-                    <strong>임박 재료:</strong>
-                    ${urgent}
-                </p>
+        }).join("");
 
-                <span class="status ${
-                    recipe.can_cook
-                        ? "status-normal"
-                        : "status-urgent"
-                }">
-                    ${
-                        recipe.can_cook
-                        ? "필수 재료 종류 보유"
-                        : "추가 재료 필요"
-                    }
-                </span>
+    // 이미지 서버 오류 시 깨진 이미지 숨김
+    container.querySelectorAll(".recipe-main-image")
+        .forEach(image => {
 
-                <details>
+            image.addEventListener("error", () => {
+                image.hidden = true;
+            });
 
-                    <summary>조리 방법 확인</summary>
+            if (image.complete && image.naturalWidth === 0) {
+                image.hidden = true;
+            }
 
-                    <p>
-                        <strong>필요 양념:</strong>
-                        ${seasonings}
-                    </p>
+        });
 
-                    <ol>${steps}</ol>
-
-                </details>
-
-            </article>
-        `;
-
-    }).join("");
 }
+
 
 
 // 전체 대시보드 갱신
@@ -1178,4 +1449,131 @@ document.addEventListener("DOMContentLoaded", () => {
             document.getElementById("ai-message").textContent =
                 "이미지를 읽을 수 없습니다.";
         });
+});
+
+
+function safeRecipeImage(value) {
+
+    if (!value) {
+        return "";
+    }
+
+    try {
+
+        const url = new URL(value);
+
+        const allowedHosts = [
+            "food safetykorea.go.kr".replace(" ", "")
+        ];
+
+        const allowedHost = allowedHosts.some(host =>
+            url.hostname === host ||
+            url.hostname.endsWith("." + host)
+        );
+
+        if (!allowedHost) {
+            return "";
+        }
+
+        if (url.protocol === "http:") {
+            url.protocol = "https:";
+        }
+
+        if (url.protocol !== "https:") {
+            return "";
+        }
+
+        return url.href;
+
+    } catch {
+
+        return "";
+
+    }
+
+}
+
+
+function renderRecipeTags(items, className, emptyText) {
+
+    if (!Array.isArray(items) || items.length === 0) {
+
+        return `
+            <span class="recipe-empty-text">
+                ${escapeHTML(emptyText)}
+            </span>
+        `;
+
+    }
+
+    return items.map(item => `
+
+        <span class="recipe-tag ${className}">
+            ${escapeHTML(String(item))}
+        </span>
+
+    `).join("");
+
+}
+
+
+function renderRecipeSteps(steps) {
+
+    if (!Array.isArray(steps) || steps.length === 0) {
+
+        return "<p>제공된 조리 과정이 없습니다.</p>";
+
+    }
+
+    return `
+
+        <ol class="recipe-step-list">
+
+            ${steps.map(step => `
+
+                <li>${escapeHTML(String(step))}</li>
+
+            `).join("")}
+
+        </ol>
+
+    `;
+
+}
+
+
+document.addEventListener("DOMContentLoaded", () => {
+
+    const filters =
+        document.querySelectorAll(".recipe-filter");
+
+    filters.forEach(button => {
+
+        button.addEventListener("click", () => {
+
+            currentRecipeSource =
+                button.dataset.recipeSource;
+
+            filters.forEach(item => {
+
+                const active = item === button;
+
+                item.classList.toggle(
+                    "active",
+                    active
+                );
+
+                item.setAttribute(
+                    "aria-pressed",
+                    String(active)
+                );
+
+            });
+
+            renderRecipes();
+
+        });
+
+    });
+
 });

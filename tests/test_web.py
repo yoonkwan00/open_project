@@ -22,6 +22,11 @@ def client(tmp_path, monkeypatch):
         str(test_db)
     )
 
+    monkeypatch.setenv(
+        "FOOD_API_ENABLED",
+        "false"
+    )
+
     # FastAPI lifespan 실행
     with TestClient(app) as test_client:
         yield test_client
