@@ -265,3 +265,26 @@ python -m pip check
 프로젝트 자체 소스코드는 MIT License를 적용할 예정입니다.
 
 외부 라이브러리, AI 모델 가중치 및 공공데이터는 각각의 라이선스와 이용 조건을 따릅니다. 자세한 사항은 NOTICE.md를 참고하세요.
+
+## 서비스 실행 화면
+
+### 메인 화면
+![메인 화면](docs/screenshots/main.png)
+
+### 냉장고 식재료 관리
+![식재료 관리](docs/screenshots/inventory.png)
+
+### AI 사진 인식
+![AI 사진 인식](docs/screenshots/ai-recognition.png)
+
+### 공공 레시피 추천
+![레시피 추천](docs/screenshots/recipe2.png)
+
+### 상세 레시피
+![상세 레시피](docs/screenshots/recipe-detail.png)
+
+### 모바일 반응형
+![모바일 화면](docs/screenshots/mobile.png)
+
+### 자동화 테스트
+![테스트 결과](docs/screenshots/test-result.png)
