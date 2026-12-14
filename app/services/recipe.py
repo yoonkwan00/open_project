@@ -7,6 +7,8 @@ from app.services.inventory import (
     list_inventory
 )
 
+from app.services.food_api import get_public_recipes
+
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -91,33 +93,39 @@ def get_available_ingredients():
 
 
 # 레시피 추천
+
 def recommend_recipes(limit=5):
 
     available = get_available_ingredients()
 
-    # 등록된 사용 가능 재료가 없으면 빈 목록 반환
     if not available:
         return []
 
     results = []
 
-    for recipe in RECIPES:
+    for recipe in get_all_recipes():
 
         required = list(
             dict.fromkeys(recipe["ingredients"])
         )
 
+        if not required:
+            continue
+
         matched = []
         missing = []
         urgent = []
+
+        unknown = recipe.get("unmatched", [])
 
         score = 0
 
         for ingredient_id in required:
 
-            name = get_ingredient_name(ingredient_id)
+            name = get_ingredient_name(
+                ingredient_id
+            )
 
-            # 보유 재료
             if ingredient_id in available:
 
                 remaining = available[ingredient_id]
@@ -126,7 +134,6 @@ def recommend_recipes(limit=5):
 
                 score += calculate_weight(remaining)
 
-                # 임박 재료
                 if remaining <= URGENT_DAYS:
 
                     urgent.append({
@@ -135,53 +142,112 @@ def recommend_recipes(limit=5):
                         "remaining": remaining
                     })
 
-            # 부족한 재료
             else:
 
                 missing.append(name)
 
                 score -= MISSING_PENALTY
 
-        # 보유 재료가 하나도 없는 레시피 제외
         if not matched:
             continue
 
-        # 모든 필수 재료 보유 여부
-        can_cook = len(missing) == 0
+        # 관리 대상이 아닌 식재료도
+        # 보유 여부를 확인할 수 없으므로 감점
+        score -= len(unknown) * MISSING_PENALTY
+
+        can_cook = (
+            len(missing) == 0
+            and len(unknown) == 0
+        )
 
         if can_cook:
+
             score += COMPLETE_BONUS
 
-        # 재료 일치율 계산
+        total_required = (
+            len(required) + len(unknown)
+        )
+
         match_rate = round(
-            len(matched) / len(required) * 100,
+            len(matched) / total_required * 100,
             1
         )
 
         results.append({
+
             "id": recipe["id"],
+
             "name": recipe["name"],
+
             "score": score,
+
             "matched": matched,
-            "missing": missing,
+
+            "missing": missing + unknown,
+
+            "unmatched": unknown,
+
             "urgent": urgent,
+
             "match_rate": match_rate,
+
             "can_cook": can_cook,
-            "time": recipe["time"],
-            "difficulty": recipe["difficulty"],
-            "seasonings": recipe["seasonings"],
-            "steps": recipe["steps"]
+
+            "time": recipe.get("time"),
+
+            "difficulty": recipe.get("difficulty"),
+
+            "seasonings": recipe.get(
+                "seasonings", []
+            ),
+
+            "steps": recipe.get("steps", []),
+
+            "source": recipe.get(
+                "source", "local"
+            ),
+
+            "image": recipe.get("image", ""),
+
+            "category": recipe.get("category", ""),
+
+            "method": recipe.get("method", ""),
+
+            "raw_ingredients": recipe.get(
+                "raw_ingredients", ""
+            )
         })
 
-    # 추천 점수 기준 내림차순 정렬
     results.sort(
         key=lambda item: (
             -item["score"],
             -len(item["urgent"]),
             -item["match_rate"],
-            item["time"],
+            (
+                item["time"]
+                if item["time"] is not None
+                else float("inf")
+            ),
             item["id"]
         )
     )
 
     return results[:limit]
+
+
+def get_all_recipes():
+
+    local_recipes = [
+        {
+            **recipe,
+            "source": "local",
+            "unmatched": [],
+            "image": "",
+            "raw_ingredients": ""
+        }
+        for recipe in RECIPES
+    ]
+
+    public_recipes = get_public_recipes()
+
+    return local_recipes + public_recipes
